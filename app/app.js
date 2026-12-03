@@ -607,7 +607,7 @@ function showEx(){
   h=`<div class="tag new">✦ New snake</div><div class="speech"><div style="width:96px">${MASCOT}</div><div class="bubble">Meet the ${esc(nm(s))}!</div></div>
    <div class="intro">${photoBox(s,0,1)}${s.ph.length>1?`<div class="thumbs">${s.ph.slice(1).map((p,i)=>`<img src="${esc(p[0])}" data-ti="${i+1}" alt="">`).join("")}</div>`:""}
    <div class="names"><b>${esc(nm(s))}</b><div>${alt(s).join(" · ")}</div><span class="pill ${s.v}">${VTXT[s.v]}</span> <span class="pill" style="background:var(--soft);color:var(--muted)">${esc(GROUP_NAME[s.grp]||"Snake")}</span></div>
-   ${tipOf(s)?`<div class="tip"><b>How to recognize it:</b> ${esc(tipOf(s))}</div>`:""}${s.f&&s.f!==tipOf(s)?`<div class="tip">${esc(s.f)}</div>`:""}</div>`;
+   ${tipOf(s)?`<div class="tip"><b>How to recognize it:</b> ${esc(tipOf(s))}</div>`:""}${s.f&&s.f!==tipOf(s)?`<div class="tip fact">${esc(s.f)}</div>`:""}</div>`;
  }else if(e.t==="name"){
   h=`${tag}<h2>Which snake is this?</h2>${photoBox(e.s,e.p)}<div class="opts${e.o.length>3?" two":""}">${e.o.map((o,i)=>`<button class="opt" data-o="${i}"><span class="k">${i+1}</span><span class="nm">${esc(nm(o))}</span></button>`).join("")}</div>`;
  }else if(e.t==="photo"){
@@ -623,8 +623,11 @@ function showEx(){
   h=`<h2>Match the pairs</h2><div class="match"><div class="colm">${L2.map((i,k)=>`<button class="mt" data-side="l" data-i="${i}"><span class="k">${k+1}</span><img src="${esc(ph(e.ss[i],e.p[i])[0])}" alt=""><span class="mzoom" role="button" title="Enlarge photo" data-mz="${esc(ph(e.ss[i],e.p[i])[1])}">🔍</span></button>`).join("")}</div>
    <div class="colm">${R2.map((i,k)=>`<button class="mt" data-side="r" data-i="${i}"><span class="k">${k+1+e.ss.length}</span>${esc(nm(e.ss[i]))}</button>`).join("")}</div></div>`;
  }
- b.innerHTML=h;$(".l-body").scrollTop=0;
+ b.innerHTML=h;b.classList.toggle("is-intro",e.t==="intro");$(".l-body").scrollTop=0;
  b.querySelectorAll("[data-zoom]").forEach(z=>z.onclick=()=>{const im=z.parentElement.querySelector("img");lightbox(im.src,z.parentElement.querySelector(".cr").textContent)});
+ if(e.t==="intro"&&e.s.ph.length>1){const pb=b.querySelector(".intro .photo"),n=e.s.ph.length;let k=0;
+  pb.insertAdjacentHTML("beforeend",`<span class="phn">1/${n}</span>`);
+  pb.onclick=ev=>{if(ev.target.closest("[data-zoom]"))return;k=(k+1)%n;pb.querySelector("img").src=e.s.ph[k][0];pb.querySelector(".cr").textContent=e.s.ph[k][1];pb.querySelector(".phn").textContent=(k+1)+"/"+n}}
  b.querySelectorAll("[data-ti]").forEach(t=>t.onclick=()=>{const s=e.s,k=+t.dataset.ti,big=b.querySelector(".photo img");big.src=s.ph[k][0];b.querySelector(".photo .cr").textContent=s.ph[k][1]});
  b.querySelectorAll("[data-o]").forEach(o=>o.onclick=()=>select(+o.dataset.o));
  if(e.t==="match")b.querySelectorAll(".mt").forEach(t=>t.onclick=()=>matchTap(t));

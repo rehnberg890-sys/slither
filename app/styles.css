@@ -353,3 +353,47 @@ main{flex:1;min-width:0;display:flex;justify-content:center;gap:40px;padding:0 2
   #lesson .l-foot.good,#lesson .l-foot.bad{border-top:0}
   .photo{max-height:32vh}
 }
+
+/* Phones: the new-snake card fits on one screen without scrolling.
+   The mascot greeting is dropped (the name is right below), and the photo, thumbnails, name and tips are tighter. */
+@media (max-width:760px){
+  .ex{gap:12px}
+  .ex .speech{display:none}
+  .intro{gap:10px}
+  .intro .photo{max-height:30vh}
+  .intro .thumbs{grid-template-columns:repeat(5,1fr);gap:6px}
+  .intro .thumbs img:nth-child(5){display:block}
+  .intro .thumbs img{border-radius:8px}
+  .intro .names b{font-size:24px}
+  .intro .names i{font-size:15px}
+  .intro .pill{font-size:11px;padding:4px 9px;margin-top:6px}
+  .intro .tip{padding:9px 12px;font-size:14px;line-height:1.35;border-radius:12px}
+}
+/* Phones: on the new-snake card the photo takes whatever height is left after the name and tips,
+   so the text is always on screen and the page doesn't need scrolling. */
+@media (max-width:760px){
+  #lesson .l-body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .ex.is-intro{height:100%;gap:8px}
+  .ex.is-intro .intro{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+  .ex.is-intro .intro .photo{flex:1 1 0;min-height:130px;max-height:none;aspect-ratio:auto}
+  .ex.is-intro .intro>*:not(.photo){flex:none}
+  .ex.is-intro .thumbs img{aspect-ratio:auto;height:46px}
+  .ex.is-intro .names b{font-size:22px}
+  .ex.is-intro .names>div{display:inline;font-size:14px;margin-right:6px}
+  .ex.is-intro .pill{margin-top:4px}
+}
+/* Photo counter on the new-snake card; tapping the photo shows the next one */
+.intro .photo .phn{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.55);color:#fff;font-size:12px;font-weight:800;border-radius:8px;padding:3px 8px}
+.intro .photo{cursor:pointer}
+@media (max-width:760px){
+  .ex.is-intro>.tag{display:none}
+  .ex.is-intro .thumbs{display:none}
+  .ex.is-intro .intro .photo{min-height:120px}
+  .ex.is-intro .tip.fact{border:0;padding:0 2px;font-size:13px;color:var(--muted)}
+  .ex.is-intro .tip{font-size:13.5px}
+}
+/* Phones: the four photo choices share the height left under the question */
+@media (max-width:760px){
+  .imgs{gap:10px}
+  .imgopt img{height:min(21vh,200px)}
+}
