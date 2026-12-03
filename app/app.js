@@ -745,7 +745,8 @@ function loveNote(n){
  S.loveSeen=(S.loveSeen||[]).concat(n);if(n>=7)S.loveDone=1;save();
  L.phase="love";SND.done();confetti();
  $("#foot").className="l-foot";
- $("#exb").innerHTML=`<div class="done-screen" style="padding:40px 0"><div class="mascot">${MASCOT}</div><div class="bubble" style="font-size:28px;font-weight:900;max-width:520px;text-align:center">${esc(LOVE[n])}</div></div>`;
+ const hearts=Array.from({length:7},(_,i)=>`<span style="left:${10+Math.random()*80}%;animation-delay:${i*.18}s">💚</span>`).join("");
+ $("#exb").innerHTML=`<div class="done-screen" style="padding:40px 0"><div class="love-mascot">${MASCOT}<span class="heartpop">💚</span></div><div class="love-bubble bubble" style="font-size:28px;font-weight:900;max-width:520px;text-align:center"><div class="love-hearts">${hearts}</div>${esc(LOVE[n])}</div></div>`;
  $("#footin").innerHTML=`<span></span><button class="btn" id="go">Continue</button>`;
  $("#go").onclick=()=>{L.phase="feedback";L.i++;showEx()};
  setTimeout(()=>$("#go")&&$("#go").focus(),30);
