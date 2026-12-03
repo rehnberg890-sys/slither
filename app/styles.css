@@ -397,3 +397,12 @@ main{flex:1;min-width:0;display:flex;justify-content:center;gap:40px;padding:0 2
   .imgs{gap:10px}
   .imgopt img{height:min(21vh,200px)}
 }
+
+/* Phones: the footer is a normal bottom row of the lesson screen, not an overlay.
+   iPhone browsers ignore bottom padding when working out how far a box can scroll,
+   so text under a floating footer bounced back behind the button. Now the page area
+   ends where the footer starts and every line can be scrolled into view. */
+@media (max-width:760px){
+  #lesson .l-foot{position:relative;left:auto;right:auto;bottom:auto;flex:none}
+  #lesson .l-body{padding-bottom:16px}
+}
