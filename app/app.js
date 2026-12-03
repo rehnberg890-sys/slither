@@ -289,7 +289,8 @@ function safetyNotice(first){
 function coursePicker(switching){
  const html=`<div class="picker"><div class="hero"><div style="width:150px">${MASCOT}</div><div class="bubble">${switching?"Which snakes do you want to learn next?":"Hi! I'm Sly. Which country's snakes do you want to learn to identify?"}</div></div>
  <h1>I want to learn the snakes of…</h1><div class="grid">${COURSES.map(c=>{const p=S.courses[c.key];
-  return `<button class="course${c.key===S.course?" on":""}" data-c="${c.key}">${flag(c,1)}<b>${esc(cname(c))}</b><small>${p?`${learned(c.key)} snakes learned`:c.lang?`+ ${c.lang} names`:"&nbsp;"}</small></button>`}).join("")}</div>
+  const total=c.n?` of ${c.n}`:"";
+  return `<button class="course${c.key===S.course?" on":""}" data-c="${c.key}">${flag(c,1)}<b>${esc(cname(c))}</b><small>${p?`${learned(c.key)}${total} snakes learned`:c.n?`${c.n} snakes${c.lang?` · ${c.lang}`:""}`:c.lang?`+ ${c.lang} names`:"&nbsp;"}</small></button>`}).join("")}</div>
  ${switching?`<p><button class="btn plain" id="back">Back</button></p>`:""}</div>`;
  $("#app").classList.add("hide");
  let pg=$("#pickerPage");if(!pg){pg=document.createElement("div");pg.id="pickerPage";document.body.appendChild(pg)}
@@ -457,9 +458,21 @@ function renderProfile(list,el){
 // ---------- building lessons ----------
 // Wrong answers come from snakes the learner has already met, closest relatives first.
 // Later lessons (ctx.look) may also use same-group lookalikes from the next unit.
+function confused(aSci,bSci){
+ const c=S.conf=S.conf||{};const k=S.course;c[k]=c[k]||{};
+ c[k][aSci]=c[k][aSci]||{};c[k][aSci][bSci]=(c[k][aSci][bSci]||0)+1;
+ c[k][bSci]=c[k][bSci]||{};c[k][bSci][aSci]=(c[k][bSci][aSci]||0)+1;
+ save();
+}
+// Her past mix-ups for this snake, most-confused first.
+function confusers(s){
+ const m=(S.conf&&S.conf[S.course]&&S.conf[S.course][s.sci])||null;if(!m)return [];
+ return Object.keys(m).sort((a,b)=>m[b]-m[a]);
+}
 function distract(ctx,s,k){
  const met=ctx.met,seen=new Set([nm(s)]),out=[];
- const tiers=[met.filter(x=>x.grp===s.grp),met.filter(x=>SUP[x.grp]===SUP[s.grp]),met];
+ const conf=confusers(s);
+ const tiers=[conf.length?met.filter(x=>conf.includes(x.sci)):[],met.filter(x=>x.grp===s.grp),met.filter(x=>SUP[x.grp]===SUP[s.grp]),met];
  if(ctx.look)tiers.push(ctx.list.slice(0,ctx.lookTo).filter(x=>x.grp===s.grp));
  for(const t of tiers){for(const x of shuffle(t)){if(out.length>=k)return out;if(x!==s&&!seen.has(nm(x))){seen.add(nm(x));out.push(x)}}}
  // Not enough met snakes yet (very first lesson): top up from the start of the course.
@@ -692,6 +705,9 @@ function check(skip,matchDone){
   if(right)o.classList.add("good");else if(i===L.sel)o.classList.add("bad");else o.classList.add("dim")});
  const tb=$("#tb");if(tb)tb.disabled=true;
  if(e.s&&e.t!=="match"){const x=stOf(S.course,e.s.sci);ok?x.c++:x.w++;x.t=Date.now();mark(e.s.sci,ok)}
+ // Confuse pairs: when she picks the wrong species on a name/photo question, remember which two she mixed up,
+ // so later lessons draw that wrong answer as a distractor more often (closer practice on her real mix-ups).
+ if(!ok&&!skip&&(e.t==="name"||e.t==="photo")&&e.o[L.sel]){confused(e.s.sci,e.o[L.sel].sci)}
  // Danger calls: calling a dangerous snake safe costs two hearts; calling a harmless one dangerous costs none.
  const missedDanger=!ok&&!skip&&e.t==="venom"&&e.s.v==="v",overCautious=!ok&&!skip&&e.t==="venom"&&e.s.v!=="v";
  if(ok){L.ok++;L.combo++;L.maxCombo=Math.max(L.maxCombo,L.combo);SND.good()}
