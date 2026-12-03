@@ -1,0 +1,4 @@
+# iNaturalist photo lookups; rebuilt by tools/build-data.mjs
+tools/cache/
+tools/build.log
+node_modules/
