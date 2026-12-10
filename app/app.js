@@ -240,15 +240,19 @@ function confetti(){
 const TABS=[["learn","🏠","Learn"],["practice","🏋️","Practice"],["collection","📚","Collection"],["quests","📜","Quests"],["profile","🐍","Profile"]];
 function renderNav(){
  const items=TABS.map(([k,i,t])=>`<button class="navbtn${S.tab===k?" on":""}" data-tab="${k}"><span class="ico">${i}</span><span>${t}</span></button>`).join("");
- $("#nav").innerHTML=`<div class="logo">${MASCOT}slither</div>${items}`;
+ $("#nav").innerHTML=`<div class="logo">${MASCOT}slither</div>${kindBtn("kindnav")}${items}`;
+ document.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>coursePicker(true,b.dataset.kind));
  $("#tabbar").innerHTML=items;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();render()});
 }
+// Switch between the snake and salamander sections: opens the other kind's country picker.
+function kindBtn(cls){if(!(window.SLITHER_SAL_COURSES||[]).length)return "";const sal=isSal(S.course);
+ return `<button class="${cls}" data-kind="${sal?"snake":"sal"}" title="${sal?"Snakes":"Salamanders"}">${sal?"🐍":"🦎"}<span>${sal?"Snakes":"Salamanders"}</span></button>`}
 function statsBar(){
  tickHearts();
  const c=course(S.course),st=streakNow();
  return `<div class="stats">
-  <button class="stat" data-s="course" title="Change course">${flag(c)}</button>
+  <button class="stat" data-s="course" title="Change course">${flag(c)}</button>${kindBtn("stat kindstat")}
   <button class="stat fire${S.last===today()?"":" cold"}" data-s="streak" title="Day streak">${IC.fire}${st}</button>
   <button class="stat gem" data-s="gems" title="Gems">${IC.gem}${S.gems}</button>
   <button class="stat heart" data-s="hearts" title="Hearts">${IC.heart}${S.hearts}</button></div>`;
@@ -256,6 +260,7 @@ function statsBar(){
 function bindStats(){
  const on=(k,f)=>document.querySelectorAll('[data-s="'+k+'"]').forEach(x=>x.onclick=f);
  on("course",()=>coursePicker(true));
+ document.querySelectorAll(".kindstat").forEach(x=>x.onclick=()=>coursePicker(true,x.dataset.kind));
  on("hearts",heartsModal);
  on("streak",()=>modal(`<div class="flame-big">🔥</div><h2>${streakNow()} day streak</h2><p>${S.last===today()?"You've practiced today. Come back tomorrow to keep it going!":"Do a lesson today to keep your streak."}</p>${weekHtml()}<button class="btn wide" data-close>Got it</button>`));
  on("gems",()=>modal(`<div style="margin:auto;width:70px">${IC.gem}</div><h2>${S.gems} gems</h2><p>Earn gems from chests, quests and perfect lessons. Spend ${REFILL} to refill your hearts.</p><button class="btn wide" data-close>Got it</button>`));
@@ -348,7 +353,7 @@ async function render(){
 const unitsOf=list=>{const u=[];for(let i=0;i<list.length;i+=UNIT)u.push(list.slice(i,i+UNIT));return u};
 function renderPath(list,el){
  const units=unitsOf(list),pos=cs(S.course).pos,due=dueList(list).length;
- let html=due?`<button class="row" id="dueBtn" style="margin-top:6px;border-color:var(--orange)"><div class="big">⏰</div><div class="grow"><b>Review due: ${due} snake${due>1?"s":""}</b><small>Snakes you're about to forget. A quick review keeps them strong.</small></div></button>`:"",g=0;
+ let html=due?`<button class="row" id="dueBtn" style="margin-top:6px;border-color:var(--orange)"><div class="big">⏰</div><div class="grow"><b>Review due: ${due} ${ANI(due>1)}</b><small>${due>1?"Ones":"One"} you're about to forget. A quick review keeps them strong.</small></div></button>`:"",g=0;
  units.forEach((us,u)=>{
   const [c,cd]=UCOL[u%UCOL.length];
   const names=us.slice(0,2).map(nm).join(", ")+(us.length>2?` & ${us.length-2} more`:"");
@@ -361,7 +366,7 @@ function renderPath(list,el){
   });
   html+=`</div></section>`;
  });
- html+=`<p style="text-align:center;color:var(--faint);margin:30px 0 60px">${list.length} snake species with iNaturalist records in ${esc(course(S.course).name)}, most-seen first.</p>`;
+ html+=`<p style="text-align:center;color:var(--faint);margin:30px 0 60px">${list.length} ${ANI()} species with iNaturalist records in ${esc(course(S.course).name)}, most-seen first.</p>`;
  el.innerHTML=html;
  const db=el.querySelector("#dueBtn");if(db)db.onclick=()=>startPractice("due");
  el.querySelectorAll("[data-guide]").forEach(b=>b.onclick=()=>guidebook(units[+b.dataset.guide],+b.dataset.guide));
@@ -377,9 +382,9 @@ function nodePop(btn,idx,units){
  const p=document.createElement("div");p.className="pop"+(state==="locked"?" locked":"");
  const li=[0,1,null,2,3][i];
  let title,txt,act;
- if(kind==="trophy"){title=`Unit ${u+1} review`;txt=state==="done"?"Unit complete! Review it again for extra XP.":"Prove you know all the snakes in this unit.";act=state==="done"?"Practice +5 XP":"Start +20 XP"}
+ if(kind==="trophy"){title=`Unit ${u+1} review`;txt=state==="done"?"Unit complete! Review it again for extra XP.":`Prove you know all the ${ANI(1)} in this unit.`;act=state==="done"?"Practice +5 XP":"Start +20 XP"}
  else if(kind==="chest"){title="Treasure chest";txt=state==="done"?"Already opened.":"Reach this chest to open it.";act=null}
- else{title=`Lesson ${li+1} of 4`;txt=i===0?`Meet ${us.slice(0,3).map(nm).join(", ")}.`:i===1?`Meet ${us.slice(3).map(nm).join(", ")||"the rest"}, and review.`:i===3?"Practice this unit's snakes.":"Harder: type the names and match pairs.";
+ else{title=`Lesson ${li+1} of 4`;txt=i===0?`Meet ${us.slice(0,3).map(nm).join(", ")}.`:i===1?`Meet ${us.slice(3).map(nm).join(", ")||"the rest"}, and review.`:i===3?`Practice this unit's ${ANI(1)}.`:"Harder: type the names and match pairs.";
   act=state==="done"?"Practice +5 XP":"Start +10 XP"}
  if(state==="locked"){txt="Complete all levels above to unlock this!";act="Locked"}
  p.innerHTML=`<h4>${esc(title)}</h4><p>${esc(txt)}</p>${act?`<button class="btn ${state==="locked"?"off":"white"} wide">${act}</button>`:""}`;
@@ -392,7 +397,7 @@ function openChest(){
  render();
 }
 function guidebook(us,u){
- modal(`<h2>Unit ${u+1} guidebook</h2><p>Key features to recognize each snake.</p>${us.map(s=>`
+ modal(`<h2>Unit ${u+1} guidebook</h2><p>Key features to recognize each ${ANI()}.</p>${us.map(s=>`
   <div class="card" style="text-align:left;padding:12px;display:flex;gap:12px">
    <img src="${esc(s.ph[0][0])}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:10px;flex:none">
    <div><b>${esc(nm(s))}</b><div style="font-size:14px;color:var(--muted)">${alt(s).join(" · ")}</div>
@@ -420,7 +425,7 @@ function renderSide(list){
  const c=course(S.course);
  $("#side").innerHTML=statsBar()+
  `<div class="card"><h3>Daily quests</h3>${questHtml()}</div>
-  ${list?`<div class="card"><h3>${esc(cname(c))} snakes</h3><div style="display:flex;gap:10px;align-items:center"><div class="bar green"><i style="width:${learned(S.course)/list.length*100}%"></i></div><b>${learned(S.course)}/${list.length}</b></div><div class="bar-txt">species learned</div></div>`:""}
+  ${list?`<div class="card"><h3>${esc(cname(c))} ${ANI(1)}</h3><div style="display:flex;gap:10px;align-items:center"><div class="bar green"><i style="width:${learned(S.course)/list.length*100}%"></i></div><b>${learned(S.course)}/${list.length}</b></div><div class="bar-txt">species learned</div></div>`:""}
   <div class="card" style="font-size:14px;color:var(--muted);font-weight:600">Photos, names and species lists come from <a href="https://www.inaturalist.org" target="_blank" rel="noopener">iNaturalist</a>; photographers are credited on each photo. ID tips adapted from the Snake Quiz. <a href="#" id="safetyLink">Snake safety</a></div>`;
  bindStats();
  const sl=document.getElementById("safetyLink");if(sl)sl.onclick=e=>{e.preventDefault();safetyNotice(false)};
@@ -634,7 +639,7 @@ function hud(){
  if(L.combo>=3){const c=document.createElement("div");c.className="combo";c.textContent=`${L.combo} in a row!`;pb.appendChild(c)}
 }
 const ph=(s,i)=>s.ph[i]||s.ph[0];
-function photoBox(s,i,big){const [img,cr]=ph(s,i);return `<div class="photo"${big?' style="max-height:46vh"':""}><img src="${esc(img)}" alt="Snake photo"><span class="cr">${esc(cr)}</span><button class="zoom" data-zoom title="Enlarge">🔍</button></div>`}
+function photoBox(s,i,big){const [img,cr]=ph(s,i);return `<div class="photo"${big?' style="max-height:46vh"':""}><img src="${esc(img)}" alt="${ANI()} photo"><span class="cr">${esc(cr)}</span><button class="zoom" data-zoom title="Enlarge">🔍</button></div>`}
 function showEx(){
  if(L.opts.timed&&Date.now()>=L.end)return finishLesson();
  if(L.i>=L.ex.length){if(L.opts.timed){L.ex.push(L.opts.gen())}else return finishLesson()}
@@ -657,7 +662,7 @@ function showEx(){
  }else if(e.t==="venom"){
   h=`${tag}<h2>Is this snake dangerous to people?</h2>${photoBox(e.s,e.p)}<div class="opts two"><button class="opt" data-o="0"><span class="k">1</span>☠️ Dangerously venomous</button><button class="opt" data-o="1"><span class="k">2</span><span class="nm">🙂 Not dangerous<small>harmless, or mild venom</small></span></button></div>`;
  }else if(e.t==="type"){
-  h=`${tag}<h2>Type the name of this snake</h2>${photoBox(e.s,e.p)}<textarea class="typebox" id="tb" rows="2" placeholder="Type the common or scientific name" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>`;
+  h=`${tag}<h2>Type the name of this ${ANI()}</h2>${photoBox(e.s,e.p)}<textarea class="typebox" id="tb" rows="2" placeholder="Type the common or scientific name" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>`;
  }else if(e.t==="match"){
   const L2=shuffle(e.ss.map((s,i)=>i)),R2=shuffle(e.ss.map((s,i)=>i));e.L=L2;e.R=R2;e.done=new Set();
   h=`<h2>Match the pairs</h2><div class="match"><div class="colm">${L2.map((i,k)=>`<button class="mt" data-side="l" data-i="${i}"><span class="k">${k+1}</span><img src="${esc(ph(e.ss[i],e.p[i])[0])}" alt=""><span class="mzoom" role="button" title="Enlarge photo" data-mz="${esc(ph(e.ss[i],e.p[i])[1])}">🔍</span></button>`).join("")}</div>
@@ -807,7 +812,7 @@ function finishLesson(){
  const box=$("#lesson");
  // For my wife: her first finished lesson ever gets this headline, once.
  const firstEver=!o.timed&&!S.firstDone;if(firstEver){S.firstDone=1;save()}
- box.innerHTML=`<div class="done-screen"><div class="mascot">${MASCOT}</div><h1>${o.timed?`${L.ok} snakes in ${o.timed} seconds!`:firstEver?"Perfect, just like you":perfect?"Perfect lesson!":o.title==="Unit review"?"Unit complete!":"Lesson complete!"}</h1>
+ box.innerHTML=`<div class="done-screen"><div class="mascot">${MASCOT}</div><h1>${o.timed?`${L.ok} ${ANI(1)} in ${o.timed} seconds!`:firstEver?"Perfect, just like you":perfect?"Perfect lesson!":o.title==="Unit review"?"Unit complete!":"Lesson complete!"}</h1>
   <div class="tiles"><div class="tile" style="--c:var(--gold)"><small>Total XP</small><div>${IC.bolt}${xp}</div></div>
   <div class="tile" style="--c:var(--green)"><small>${accT}</small><div>🎯 ${acc}%</div></div>
   <div class="tile" style="--c:var(--blue)"><small>${secs<90?"Speedy":"Time"}</small><div>⏱ ${Math.floor(secs/60)}:${String(secs%60).padStart(2,"0")}</div></div></div>
