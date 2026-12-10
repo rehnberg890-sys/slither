@@ -21,4 +21,14 @@ G.SLITHER_COURSES=[
  {key:"ao",n:69,name:"Angola",cc:"ao",place:7100,locale:"pt",lang:"Portuguese"},
  {key:"world",n:309,name:"the World",short:"World",cc:null}
 ];
+// Salamanders (iNaturalist order Caudata, taxon 26718): same idea, one course per country.
+// Keys start with "sal-" so they never share progress or data files with the snake course of the same country.
+G.SLITHER_SAL_COURSES=[
+ {key:"sal-us",n:233,name:"United States",cc:"us",place:1,locale:"en",kind:"sal",taxon:26718,checked:false},
+ {key:"sal-mx",n:124,name:"Mexico",cc:"mx",place:6793,locale:"es",lang:"Spanish",kind:"sal",taxon:26718,checked:false},
+ {key:"sal-cr",n:33,name:"Costa Rica",cc:"cr",place:6924,locale:"es",lang:"Spanish",kind:"sal",taxon:26718,checked:false},
+ {key:"sal-jp",n:50,name:"Japan",cc:"jp",place:6737,locale:"ja",lang:"Japanese",kind:"sal",taxon:26718,checked:false},
+ {key:"sal-cn",n:68,name:"China",cc:"cn",place:6903,locale:"zh-CN",lang:"Chinese",kind:"sal",taxon:26718,checked:false},
+ {key:"sal-es",n:12,name:"Spain",cc:"es",place:6774,locale:"es",lang:"Spanish",kind:"sal",taxon:26718,checked:false}
+];
 })(typeof window!=="undefined"?window:globalThis);

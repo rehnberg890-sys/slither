@@ -11,7 +11,8 @@ import {fileURLToPath} from "node:url";
 const ROOT=path.dirname(path.dirname(fileURLToPath(import.meta.url))),APP=path.join(ROOT,"app"),CACHE=path.join(ROOT,"tools","cache");
 globalThis.window=globalThis;
 for(const f of ["courses.js","venom.js","world.js","quiz-countries.js","ids.js"])(0,eval)(fs.readFileSync(path.join(APP,f),"utf8"));
-const {SLITHER_COURSES:COURSES,SLITHER_VENOM:V,QUIZ_COUNTRIES:QC,WORLD_LIST,QUIZ_ROMAJI,QUIZ_PHOTO_BLOCK,SNAKE_ID}=globalThis;
+const {SLITHER_COURSES:SNAKE_COURSES,SLITHER_SAL_COURSES:SAL_COURSES,SLITHER_VENOM:V,QUIZ_COUNTRIES:QC,WORLD_LIST,QUIZ_ROMAJI,QUIZ_PHOTO_BLOCK,SNAKE_ID}=globalThis;
+const COURSES=[...SNAKE_COURSES,...(SAL_COURSES||[])];
 const API="https://api.inaturalist.org/v1/";
 const LIC="cc0,cc-by,cc-by-nc,cc-by-sa,cc-by-nd,cc-by-nc-sa,cc-by-nc-nd";
 const args=process.argv.slice(2),listsOnly=args.includes("--lists-only"),want=args.filter(a=>!a.startsWith("--"));
@@ -36,7 +37,7 @@ async function taxa(ids,locale){
 }
 async function countryList(co){
  const q=QC[co.key]||{},locs=co.locale==="en"?["en"]:[co.locale,"en"];
- const base=`${API}observations/species_counts?place_id=${co.place}&taxon_id=85553&quality_grade=research&per_page=500&locale=`;
+ const base=`${API}observations/species_counts?place_id=${co.place}&taxon_id=${co.taxon||85553}&quality_grade=research&per_page=500&locale=`;
  const res=[];for(const l of locs)res.push(await get(base+l));
  const enRes=res[res.length-1],enName={};enRes.results.forEach(x=>enName[x.taxon.id]=x.taxon.preferred_common_name||"");
  // Fold subspecies (and other ranks below species) into their species.
@@ -51,14 +52,14 @@ async function countryList(co){
   for(const id of parents){if(loc[id]){sp[id].t=loc[id];enName[id]=en[id]&&en[id].preferred_common_name||""}}
  }
  let list=Object.entries(sp).filter(([,x])=>x.t&&!(q.exclude||[]).includes(x.t.name)).map(([id,x])=>{
-  const t=x.t,sci=t.name,grp=V.groupOf(sci,t.ancestor_ids),fx=(q.fix||{})[sci];
+  const t=x.t,sci=t.name,sal=co.kind==="sal",grp=sal?"sal":V.groupOf(sci,t.ancestor_ids),fx=(q.fix||{})[sci];
   const en=cap((q.en||{})[sci]||enName[t.id]||"");
   let loc=co.locale==="en"?"":((q.local||{})[sci]||cap(t.preferred_common_name||""));
-  if(loc===en||(co.key==="jp"&&/^[A-Za-z]/.test(loc)))loc="";
+  if(loc===en||(co.locale==="ja"&&/^[A-Za-z]/.test(loc)))loc="";
   const first=loc.split(",")[0].trim();
   const dp=t.default_photo||(x.child&&x.child.default_photo);
   const intro=fx&&ccOK(fx[1])?[fx[0],fx[1]]:dp&&dp.license_code?[med(dp.medium_url||dp.url),dp.attribution]:null;
-  return {sci,tid:t.id,en,loc,ro:co.key==="jp"&&first?QUIZ_ROMAJI(first):"",grp,v:V.venomOf(co.key,sci,grp,QC),f:(q.facts||{})[sci]||"",obs:x.count,ph:intro?[intro]:[],pid:dp&&dp.id};
+  return {sci,tid:t.id,en,loc,ro:co.locale==="ja"&&first?QUIZ_ROMAJI(first):"",grp,v:sal?V.salToxinOf(sci):V.venomOf(co.key,sci,grp,QC),f:(q.facts||{})[sci]||"",obs:x.count,ph:intro?[intro]:[],pid:dp&&dp.id};
  });
  if(q.lump){
   const L=q.lump,g=list.filter(s=>s.grp===L.grp);

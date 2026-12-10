@@ -40,5 +40,9 @@ function venomOf(key,sci,grp,QC){
  if(DANGER_GEN2.includes(gen))return "v";
  return MILD_GEN.includes(gen)?"m":"h";
 }
-G.SLITHER_VENOM={GROUP_IDS,groupOf,venomOf,DANGER_GEN,MILD_GEN};
+// Salamanders: no "dangerous" label. Newts and fire salamanders carry skin toxins (tetrodotoxin, samandarin),
+// so they are "mild": safe to look at, not safe to lick, eat or handle with cuts on your hands.
+const SAL_TOXIC_GEN=["Taricha","Notophthalmus","Salamandra","Pleurodeles","Cynops","Paramesotriton","Tylototriton","Echinotriton","Triturus","Lissotriton","Ichthyosaura","Calotriton","Euproctus","Neurergus","Pachytriton","Hypselotriton","Liangshantriton"];
+function salToxinOf(sci){return SAL_TOXIC_GEN.includes(sci.split(" ")[0])?"m":"h"}
+G.SLITHER_VENOM={GROUP_IDS,groupOf,venomOf,DANGER_GEN,MILD_GEN,salToxinOf};
 })(typeof window!=="undefined"?window:globalThis);

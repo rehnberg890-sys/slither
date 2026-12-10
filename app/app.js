@@ -16,17 +16,24 @@ const API="https://api.inaturalist.org/v1/";
 const DATA_V=3,UNIT=5,HEART_MS=30*60e3,MAX_HEARTS=5,REFILL=350;
 
 // ---------- courses ----------
-const COURSES=window.SLITHER_COURSES;
+// Snake courses first, then salamander courses (kind:"sal"); both kinds share every screen.
+const COURSES=[...window.SLITHER_COURSES,...(window.SLITHER_SAL_COURSES||[])];
 const course=k=>COURSES.find(c=>c.key===k);
+// Wording for the open course: "snake(s)" or "salamander(s)".
+const isSal=k=>(course(k)||{}).kind==="sal";
+const ANI=pl=>isSal(S.course)?(pl?"salamanders":"salamander"):(pl?"snakes":"snake");
 const cname=c=>c.short||c.name;
 const flag=(c,big)=>c.cc?`<img class="flag${big?" big":""}" src="https://flagcdn.com/w160/${c.cc}.png" alt="${esc(c.name)} flag">`:`<span class="globe${big?" big":""}">🌍</span>`;
 
 // ---------- snake groups and venom (rules live in venom.js, shared with the data build) ----------
 const {groupOf,venomOf:venomRule}=window.SLITHER_VENOM;
 const venomOf=(key,sci,grp)=>venomRule(key,sci,grp,QC);
-const SUP={viper:"viper",elapid:"elapid",sea:"elapid",boa:"boa",blind:"colubrid",dipsadine:"colubrid",colubrine:"colubrid",natricine:"colubrid",colubrid:"colubrid",atractaspid:"colubrid"};
-const GROUP_NAME={viper:"Viper",elapid:"Cobra, coral snake & kin",sea:"Sea snake",boa:"Boa or python",blind:"Blind snake",dipsadine:"Typical snake",colubrine:"Typical snake",natricine:"Water snake or keelback",colubrid:"Typical snake",atractaspid:"Burrowing snake"};
+const SUP={sal:"sal",viper:"viper",elapid:"elapid",sea:"elapid",boa:"boa",blind:"colubrid",dipsadine:"colubrid",colubrine:"colubrid",natricine:"colubrid",colubrid:"colubrid",atractaspid:"colubrid"};
+const GROUP_NAME={sal:"Salamander",viper:"Viper",elapid:"Cobra, coral snake & kin",sea:"Sea snake",boa:"Boa or python",blind:"Blind snake",dipsadine:"Typical snake",colubrine:"Typical snake",natricine:"Water snake or keelback",colubrid:"Typical snake",atractaspid:"Burrowing snake"};
 const VTXT={v:"Dangerously venomous",m:"Mild venom: not dangerous to people",h:"Harmless to people"};
+// Salamander labels: "m" means toxic skin (newts), not venom.
+const STXT={m:"Toxic skin: don't lick or handle",h:"Harmless to people"};
+const vtxt=v=>isSal(S.course)?(STXT[v]||STXT.h):VTXT[v];
 
 // ---------- data loading ----------
 // First choice: app/data/<course>.json, built by tools/build-data.mjs (research-grade species, CC-licensed field photos).
@@ -285,12 +292,28 @@ function safetyNotice(first){
  if(first){S.safety=1;save()}
 }
 
+// Salamander safety note, shown once, the first time a salamander course opens.
+function salSafety(){
+ modal(`<div style="font-size:54px">🦎</div><h2>Salamanders: look, don't grab</h2>
+  <ul style="text-align:left;margin:0;padding-left:20px;line-height:1.5;color:var(--text);font-weight:600">
+   <li>Salamanders breathe through their skin. Salt, sunscreen or insect repellent on your hands can hurt them, so look without touching.</li>
+   <li>Newts carry strong skin toxins. Never lick or eat one, and wash your hands if you did touch one.</li>
+   <li>Moving one off a road? Wet your hands first and put it down on the side it was heading to.</li>
+   <li>Many species are protected, such as the giant salamanders of Japan and China and Mexico's axolotl. Don't collect them.</li>
+  </ul>
+  <p style="font-size:14px">"Toxic skin" labels mark newts and fire salamanders, set by genus. Not a substitute for expert advice.</p>
+  <button class="btn wide" data-close>I understand</button>`);
+ S.safetySal=1;save();
+}
+
 // ---------- course picker ----------
 function coursePicker(switching){
- const html=`<div class="picker"><div class="hero"><div style="width:150px">${MASCOT}</div><div class="bubble">${switching?"Which snakes do you want to learn next?":"Hi! I'm Sly. Which country's snakes do you want to learn to identify?"}</div></div>
- <h1>I want to learn the snakes of…</h1><div class="grid">${COURSES.map(c=>{const p=S.courses[c.key];
-  const total=c.n?` of ${c.n}`:"";
-  return `<button class="course${c.key===S.course?" on":""}" data-c="${c.key}">${flag(c,1)}<b>${esc(cname(c))}</b><small>${p?`${learned(c.key)}${total} snakes learned`:c.n?`${c.n} snakes${c.lang?` · ${c.lang}`:""}`:c.lang?`+ ${c.lang} names`:"&nbsp;"}</small></button>`}).join("")}</div>
+ const card=c=>{const p=S.courses[c.key],w=c.kind==="sal"?"salamanders":"snakes",total=c.n?` of ${c.n}`:"";
+  return `<button class="course${c.key===S.course?" on":""}" data-c="${c.key}">${flag(c,1)}<b>${esc(cname(c))}</b><small>${p?`${learned(c.key)}${total} ${w} learned`:c.n?`${c.n} ${w}${c.lang?` · ${c.lang}`:""}`:c.lang?`+ ${c.lang} names`:"&nbsp;"}</small></button>`};
+ const snakes=COURSES.filter(c=>c.kind!=="sal"),sals=COURSES.filter(c=>c.kind==="sal");
+ const html=`<div class="picker"><div class="hero"><div style="width:150px">${MASCOT}</div><div class="bubble">${switching?"What do you want to learn next?":"Hi! I'm Sly. Which country's snakes or salamanders do you want to learn to identify?"}</div></div>
+ <h1>I want to learn the snakes of…</h1><div class="grid">${snakes.map(card).join("")}</div>
+ ${sals.length?`<h1 style="margin-top:34px">…or the salamanders of…</h1><div class="grid">${sals.map(card).join("")}</div>`:""}
  ${switching?`<p><button class="btn plain" id="back">Back</button></p>`:""}</div>`;
  $("#app").classList.add("hide");
  let pg=$("#pickerPage");if(!pg){pg=document.createElement("div");pg.id="pickerPage";document.body.appendChild(pg)}
@@ -306,10 +329,12 @@ const NODES=["lesson","lesson","chest","lesson","lesson","trophy"];
 const OFF=[0,-48,-74,-48,0,48,74,48];
 async function render(){
  renderNav();
- if(!S.safety)safetyNotice(true);
+ const firstRun=!S.safety;if(firstRun)safetyNotice(true);
  if(!S.course)return coursePicker(false);
+ // One note at a time: the salamander note waits until the general one has been seen.
+ if(!firstRun&&isSal(S.course)&&!S.safetySal)salSafety();
  const col=$("#col");
- col.innerHTML=statsBar()+`<div class="loader">${MASCOT}<div id="ldTxt">Loading the snakes of ${esc(course(S.course).name)} from iNaturalist…</div></div>`;
+ col.innerHTML=statsBar()+`<div class="loader">${MASCOT}<div id="ldTxt">Loading the ${ANI(1)} of ${esc(course(S.course).name)} from iNaturalist…</div></div>`;
  bindStats();renderSide(null);
  let list;
  try{list=await loadCourse(S.course,p=>{const t=$("#ldTxt");if(t)t.textContent=`Loading the world's snakes… ${Math.round(p*100)}%`})}
@@ -369,7 +394,7 @@ function guidebook(us,u){
   <div class="card" style="text-align:left;padding:12px;display:flex;gap:12px">
    <img src="${esc(s.ph[0][0])}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:10px;flex:none">
    <div><b>${esc(nm(s))}</b><div style="font-size:14px;color:var(--muted)">${alt(s).join(" · ")}</div>
-   <span class="pill ${s.v}">${VTXT[s.v]}</span><div style="font-size:14px;margin-top:6px;font-weight:600">${esc(tipOf(s))}</div></div></div>`).join("")}
+   <span class="pill ${s.v}">${vtxt(s.v)}</span><div style="font-size:14px;margin-top:6px;font-weight:600">${esc(tipOf(s))}</div></div></div>`).join("")}
   <button class="btn wide" data-close>Got it</button>`);
 }
 
@@ -410,14 +435,14 @@ function renderPractice(list,el){
  const m=mistakes(list).length,n=learned(S.course);
  el.innerHTML=`<div class="page"><h1>Practice hub</h1><p class="sub">Practice doesn't cost hearts, and each session gives one back.</p>
   <button class="row" data-p="review"><div class="big">🔁</div><div class="grow"><b>Review</b><small>${dueList(list).length} due for review · ${m} you've mixed up</small></div></button>
-  <button class="row" data-p="speed"><div class="big">⏱️</div><div class="grow"><b>Speed round</b><small>Name as many snakes as you can in 60 seconds${S.best[S.course]?` · best ${S.best[S.course]}`:""}</small></div></button>
-  <button class="row" data-p="venom"><div class="big">☠️</div><div class="grow"><b>Dangerous or not?</b><small>10 snakes: is it dangerously venomous?</small></div></button>
+  <button class="row" data-p="speed"><div class="big">⏱️</div><div class="grow"><b>Speed round</b><small>Name as many ${ANI(1)} as you can in 60 seconds${S.best[S.course]?` · best ${S.best[S.course]}`:""}</small></div></button>
+  ${courseChecked()?`<button class="row" data-p="venom"><div class="big">☠️</div><div class="grow"><b>Dangerous or not?</b><small>10 snakes: is it dangerously venomous?</small></div></button>`:""}
   <button class="row" data-p="type"><div class="big">⌨️</div><div class="grow"><b>Type it</b><small>No choices: write each name from memory</small></div></button>
-  ${n<4?`<p class="sub">Tip: finish the first lesson to unlock practice with your own snakes.</p>`:""}</div>`;
+  ${n<4?`<p class="sub">Tip: finish the first lesson to unlock practice with your own ${ANI(1)}.</p>`:""}</div>`;
  el.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>startPractice(b.dataset.p));
 }
 function renderCollection(list,el){
- el.innerHTML=`<div class="page"><h1>Collection</h1><p class="sub">${learned(S.course)} of ${list.length} snakes learned. Bars show how well you know each one.</p>
+ el.innerHTML=`<div class="page"><h1>Collection</h1><p class="sub">${learned(S.course)} of ${list.length} ${ANI(1)} learned. Bars show how well you know each one.</p>
   <div class="species-grid">${list.map((s,i)=>{const lv=level(S.course,s.sci);return `<button class="sp${lv<0?" unseen":""}" data-i="${i}"><img loading="lazy" src="${esc(s.ph[0][0])}" alt=""><div>${lv<0?"???":esc(nm(s))}<i>${lv<0?`Unit ${Math.floor(i/UNIT)+1}`:esc(s.sci)}</i>
    <div class="lvl">${[1,2,3,4,5].map(k=>`<span class="${lv>=k?"f":""}"></span>`).join("")}</div></div></button>`}).join("")}</div></div>`;
  el.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>{const s=list[+b.dataset.i];if(level(S.course,s.sci)<0)return toast("Reach this snake's unit to meet it");speciesCard(s)});
@@ -425,7 +450,7 @@ function renderCollection(list,el){
 function speciesCard(s){
  const x=stOf(S.course,s.sci);
  modal(`<img src="${esc(s.ph[0][0])}" alt="" style="width:100%;border-radius:12px;aspect-ratio:4/3;object-fit:cover"><h2>${esc(nm(s))}</h2>
-  <p>${alt(s).join(" · ")}</p><div><span class="pill ${s.v}">${VTXT[s.v]}</span></div><p style="color:var(--text);font-weight:600;text-align:left">${esc(tipOf(s))}</p>
+  <p>${alt(s).join(" · ")}</p><div><span class="pill ${s.v}">${vtxt(s.v)}</span></div><p style="color:var(--text);font-weight:600;text-align:left">${esc(tipOf(s))}</p>
   ${s.f&&s.f!==tipOf(s)?`<p style="text-align:left">${esc(s.f)}</p>`:""}<p>Answered right ${x.c}×, wrong ${x.w}×</p>
   <a class="btn ghost wide" href="https://www.inaturalist.org/taxa/${s.tid}" target="_blank" rel="noopener">More on iNaturalist</a><button class="btn wide" data-close>Close</button>`);
 }
@@ -438,9 +463,9 @@ function renderProfile(list,el){
  const tot=Object.keys(S.st).reduce((a,k)=>a+learned(k),0),units=Object.values(S.courses).reduce((a,c)=>a+Math.floor(c.pos/NODES.length),0);
  el.innerHTML=`<div class="page"><h1>Your progress</h1><p class="sub">Saved in this browser only.</p>
   <div class="statgrid"><div class="sg"><span class="ico">🔥</span><div><b>${streakNow()}</b><small>Day streak</small></div></div><div class="sg"><span class="ico">⚡</span><div><b>${S.xp}</b><small>Total XP</small></div></div>
-  <div class="sg"><span class="ico">🐍</span><div><b>${tot}</b><small>Snakes learned</small></div></div><div class="sg"><span class="ico">🏆</span><div><b>${units}</b><small>Units finished</small></div></div></div>
+  <div class="sg"><span class="ico">🐍</span><div><b>${tot}</b><small>Species learned</small></div></div><div class="sg"><span class="ico">🏆</span><div><b>${units}</b><small>Units finished</small></div></div></div>
   <h1>Achievements</h1>${ACH.map(([i,t,d,f,c,cd])=>`<div class="ach${f()?"":" lock"}" style="--c:${c};--cd:${cd}"><div class="medal">${i}</div><div><b>${t}</b><small>${d}</small></div></div>`).join("")}
-  <h1 style="margin-top:30px">Courses</h1>${COURSES.filter(c=>S.courses[c.key]).map(c=>`<button class="row" data-c="${c.key}">${flag(c)}<div class="grow"><b>${esc(cname(c))}</b><small>${learned(c.key)} snakes learned · ${S.courses[c.key].xp||0} XP</small></div></button>`).join("")}
+  <h1 style="margin-top:30px">Courses</h1>${COURSES.filter(c=>S.courses[c.key]).map(c=>`<button class="row" data-c="${c.key}">${flag(c)}<div class="grow"><b>${esc(cname(c))}</b><small>${learned(c.key)} ${c.kind==="sal"?"salamanders":"snakes"} learned · ${S.courses[c.key].xp||0} XP</small></div></button>`).join("")}
   <button class="row" id="addC"><div class="big">➕</div><div class="grow"><b>Add a course</b></div></button>
   <h1 style="margin-top:30px">Settings</h1>
   <button class="row" id="safe"><div class="big">⛑️</div><div class="grow"><b>Snake safety</b><small>What to do around snakes and after a bite</small></div></button>
@@ -614,15 +639,15 @@ function showEx(){
  const e=L.ex[L.i];L.phase="answer";L.sel=null;L.cur=e;hud();
  const b=$("#exb"),f=$("#foot");f.className="l-foot";
  const isNew=e.s&&e.t!=="intro"&&e.t!=="match"&&!L.seen.has(e.s.sci)&&level(S.course,e.s.sci)<0;
- const tag=e.again?`<div class="tag mist">↻ Previous mistake</div>`:isNew?`<div class="tag new">✦ New snake</div>`:"";
+ const tag=e.again?`<div class="tag mist">↻ Previous mistake</div>`:isNew?`<div class="tag new">✦ New ${ANI()}</div>`:"";
  let h="";
  if(e.t==="intro"){const s=e.s;L.seen.add(s.sci);
-  h=`<div class="tag new">✦ New snake</div><div class="speech"><div style="width:96px">${MASCOT}</div><div class="bubble">Meet the ${esc(nm(s))}!</div></div>
+  h=`<div class="tag new">✦ New ${ANI()}</div><div class="speech"><div style="width:96px">${MASCOT}</div><div class="bubble">Meet the ${esc(nm(s))}!</div></div>
    <div class="intro">${photoBox(s,0,1)}${s.ph.length>1?`<div class="thumbs">${s.ph.slice(1).map((p,i)=>`<img src="${esc(p[0])}" data-ti="${i+1}" alt="">`).join("")}</div>`:""}
-   <div class="names"><b>${esc(nm(s))}</b><div>${alt(s).join(" · ")}</div><span class="pill ${s.v}">${VTXT[s.v]}</span> <span class="pill" style="background:var(--soft);color:var(--muted)">${esc(GROUP_NAME[s.grp]||"Snake")}</span></div>
+   <div class="names"><b>${esc(nm(s))}</b><div>${alt(s).join(" · ")}</div><span class="pill ${s.v}">${vtxt(s.v)}</span> <span class="pill" style="background:var(--soft);color:var(--muted)">${esc(GROUP_NAME[s.grp]||"Snake")}</span></div>
    ${tipOf(s)?`<div class="tip"><b>How to recognize it:</b> ${esc(tipOf(s))}</div>`:""}${s.f&&s.f!==tipOf(s)?`<div class="tip fact">${esc(s.f)}</div>`:""}</div>`;
  }else if(e.t==="name"){
-  h=`${tag}<h2>Which snake is this?</h2>${photoBox(e.s,e.p)}<div class="opts${e.o.length>3?" two":""}">${e.o.map((o,i)=>`<button class="opt" data-o="${i}"><span class="k">${i+1}</span><span class="nm">${esc(nm(o))}</span></button>`).join("")}</div>`;
+  h=`${tag}<h2>Which ${ANI()} is this?</h2>${photoBox(e.s,e.p)}<div class="opts${e.o.length>3?" two":""}">${e.o.map((o,i)=>`<button class="opt" data-o="${i}"><span class="k">${i+1}</span><span class="nm">${esc(nm(o))}</span></button>`).join("")}</div>`;
  }else if(e.t==="photo"){
   h=`${tag}<h2>Select the ${esc(nm(e.s))}</h2><div class="imgs">${e.o.map((o,i)=>`<button class="imgopt" data-o="${i}"><img src="${esc(ph(o,e.p[i])[0])}" alt="Option ${i+1}"><span class="k">${i+1}</span></button>`).join("")}</div>`;
  }else if(e.t==="tf"){
@@ -720,13 +745,13 @@ function check(skip,matchDone){
  const f=$("#foot"),fi=$("#footin");f.className="l-foot "+(ok?"good":"bad");
  const s=e.s,tip=s?tipOf(s):"";
  let msg;
- if(ok){msg=`<h3>${typo?"You have a typo.":esc(praise())}</h3>${s?`<p>${typo?"Correct spelling: ":""}<b>${esc(nm(s))}</b> · <i>${esc(s.sci)}</i>${e.t==="venom"?` · ${VTXT[s.v]}`:""}</p>${tip?`<p class="why">${esc(tip)}</p>`:""}`:matchDone&&e.miss?`<p>${e.miss} mix-up${e.miss>1?"s":""} along the way.</p>`:""}`}
+ if(ok){msg=`<h3>${typo?"You have a typo.":esc(praise())}</h3>${s?`<p>${typo?"Correct spelling: ":""}<b>${esc(nm(s))}</b> · <i>${esc(s.sci)}</i>${e.t==="venom"?` · ${vtxt(s.v)}`:""}</p>${tip?`<p class="why">${esc(tip)}</p>`:""}`:matchDone&&e.miss?`<p>${e.miss} mix-up${e.miss>1?"s":""} along the way.</p>`:""}`}
  else if(e.t==="match"){msg=`<h3>Skipped</h3><p class="why">These pairs will come back at the end.</p>`}
  else{
   let ans=`<b>${esc(nm(s))}</b> <i>${esc(s.sci)}</i>`;
   if(e.t==="tf")ans=nm(e.c)===nm(s)?`Yes, it is a ${esc(nm(s))}.`:`No, this is a <b>${esc(nm(s))}</b>.`;
   if(e.t==="venom")ans=missedDanger?`<b>⚠️ This is a ${esc(nm(s))}: dangerously venomous.</b> When you're not sure, treat a snake as dangerous and keep your distance.`
-   :`<b>${esc(nm(s))}: ${VTXT[s.v].toLowerCase()}.</b> Backing away was still the safe call.`;
+   :`<b>${esc(nm(s))}: ${vtxt(s.v).toLowerCase()}.</b> Backing away was still the safe call.`;
   const chosen=(e.t==="name"||e.t==="photo")&&L.sel!==null?e.o[L.sel]:e.t==="tf"&&nm(e.c)!==nm(s)?e.c:null;
   msg=`<h3>${skip?"Skipped":"Correct answer:"}</h3><p>${ans}</p>${tip?`<p class="why">${esc(tip)}</p>`:""}${chosen&&tipOf(chosen)?`<p class="why"><b>${esc(nm(chosen))}:</b> ${esc(tipOf(chosen))}</p>`:""}`;
  }
