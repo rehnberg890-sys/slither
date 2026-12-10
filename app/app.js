@@ -239,20 +239,23 @@ function confetti(){
 // ---------- navigation ----------
 const TABS=[["learn","🏠","Learn"],["practice","🏋️","Practice"],["collection","📚","Collection"],["quests","📜","Quests"],["profile","🐍","Profile"]];
 function renderNav(){
- const items=TABS.map(([k,i,t])=>`<button class="navbtn${S.tab===k?" on":""}" data-tab="${k}"><span class="ico">${i}</span><span>${t}</span></button>`).join("");
- $("#nav").innerHTML=`<div class="logo">${MASCOT}slither</div>${kindBtn("kindnav")}${items}`;
- document.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>coursePicker(true,b.dataset.kind));
+ const items=kindBtn()+TABS.map(([k,i,t])=>`<button class="navbtn${S.tab===k?" on":""}" data-tab="${k}"><span class="ico">${i}</span><span>${t}</span></button>`).join("");
+ $("#nav").innerHTML=`<div class="logo">${MASCOT}slither</div>${items}`;
+ document.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>goKind(b.dataset.kind));
  $("#tabbar").innerHTML=items;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();render()});
 }
-// Switch between the snake and salamander sections: opens the other kind's country picker.
-function kindBtn(cls){if(!(window.SLITHER_SAL_COURSES||[]).length)return "";const sal=isSal(S.course);
- return `<button class="${cls}" data-kind="${sal?"snake":"sal"}" title="${sal?"Snakes":"Salamanders"}">${sal?"🐍":"🦎"}<span>${sal?"Snakes":"Salamanders"}</span></button>`}
+// Snakes and salamanders are separate sections. The nav button goes to the other one:
+// back to its last course, or to its country picker the first time.
+function kindBtn(){if(!(window.SLITHER_SAL_COURSES||[]).length)return "";const sal=isSal(S.course);
+ return `<button class="navbtn kindnav" data-kind="${sal?"snake":"sal"}"><span class="ico">${sal?"🐍":"🦎"}</span><span>${sal?"Snakes":"Salamanders"}</span></button>`}
+function goKind(kind){const k=kind==="sal"?S.lastSal:S.lastSnake;
+ if(k&&course(k)){S.course=k;S.tab="learn";save();render()}else coursePicker(true,kind)}
 function statsBar(){
  tickHearts();
  const c=course(S.course),st=streakNow();
  return `<div class="stats">
-  <button class="stat" data-s="course" title="Change course">${flag(c)}</button>${kindBtn("stat kindstat")}
+  <button class="stat" data-s="course" title="Change course">${flag(c)}</button>
   <button class="stat fire${S.last===today()?"":" cold"}" data-s="streak" title="Day streak">${IC.fire}${st}</button>
   <button class="stat gem" data-s="gems" title="Gems">${IC.gem}${S.gems}</button>
   <button class="stat heart" data-s="hearts" title="Hearts">${IC.heart}${S.hearts}</button></div>`;
@@ -260,7 +263,6 @@ function statsBar(){
 function bindStats(){
  const on=(k,f)=>document.querySelectorAll('[data-s="'+k+'"]').forEach(x=>x.onclick=f);
  on("course",()=>coursePicker(true));
- document.querySelectorAll(".kindstat").forEach(x=>x.onclick=()=>coursePicker(true,x.dataset.kind));
  on("hearts",heartsModal);
  on("streak",()=>modal(`<div class="flame-big">🔥</div><h2>${streakNow()} day streak</h2><p>${S.last===today()?"You've practiced today. Come back tomorrow to keep it going!":"Do a lesson today to keep your streak."}</p>${weekHtml()}<button class="btn wide" data-close>Got it</button>`));
  on("gems",()=>modal(`<div style="margin:auto;width:70px">${IC.gem}</div><h2>${S.gems} gems</h2><p>Earn gems from chests, quests and perfect lessons. Spend ${REFILL} to refill your hearts.</p><button class="btn wide" data-close>Got it</button>`));
@@ -318,14 +320,13 @@ function coursePicker(switching,kind){
  const card=c=>{const p=S.courses[c.key],w=c.kind==="sal"?"salamanders":"snakes",total=c.n?` of ${c.n}`:"";
   return `<button class="course${c.key===S.course?" on":""}" data-c="${c.key}">${flag(c,1)}<b>${esc(cname(c))}</b><small>${p?`${learned(c.key)}${total} ${w} learned`:c.n?`${c.n} ${w}${c.lang?` · ${c.lang}`:""}`:c.lang?`+ ${c.lang} names`:"&nbsp;"}</small></button>`};
  const snakes=COURSES.filter(c=>c.kind!=="sal"),sals=COURSES.filter(c=>c.kind==="sal");
- const html=`<div class="picker"><div class="hero"><div class="sly-col"><div style="width:150px">${MASCOT}</div>${sals.length?`<button class="btn kindbtn" id="kind">${sal?"🐍 Snakes":"🦎 Salamanders"}</button>`:""}</div><div class="bubble">${switching?"What do you want to learn next?":`Hi! I'm Sly. Which country's ${sal?"salamanders":"snakes"} do you want to learn to identify?`}</div></div>
+ const html=`<div class="picker"><div class="hero"><div style="width:150px">${MASCOT}</div><div class="bubble">${switching?"What do you want to learn next?":`Hi! I'm Sly. Which country's ${sal?"salamanders":"snakes"} do you want to learn to identify?`}</div></div>
  <h1>I want to learn the ${sal?"salamanders":"snakes"} of…</h1><div class="grid">${(sal?sals:snakes).map(card).join("")}</div>
  ${switching?`<p><button class="btn plain" id="back">Back</button></p>`:""}</div>`;
  $("#app").classList.add("hide");
  let pg=$("#pickerPage");if(!pg){pg=document.createElement("div");pg.id="pickerPage";document.body.appendChild(pg)}
  pg.innerHTML=html;pg.classList.remove("hide");
  pg.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{S.course=b.dataset.c;S.tab="learn";cs(S.course);save();pg.classList.add("hide");$("#app").classList.remove("hide");render()});
- const kb=pg.querySelector("#kind");if(kb)kb.onclick=()=>coursePicker(switching,sal?"snake":"sal");
  const bk=pg.querySelector("#back");if(bk)bk.onclick=()=>{pg.classList.add("hide");$("#app").classList.remove("hide")};
  scrollTo(0,0);
 }
@@ -338,6 +339,8 @@ async function render(){
  renderNav();
  const firstRun=!S.safety;if(firstRun)safetyNotice(true);
  if(!S.course)return coursePicker(false);
+ // Remember the last course of each section for the Snakes / Salamanders nav button.
+ if(isSal(S.course))S.lastSal=S.course;else S.lastSnake=S.course;
  // One note at a time: the salamander note waits until the general one has been seen.
  if(!firstRun&&isSal(S.course)&&!S.safetySal)salSafety();
  const col=$("#col");
