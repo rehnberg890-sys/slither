@@ -307,18 +307,20 @@ function salSafety(){
 }
 
 // ---------- course picker ----------
-function coursePicker(switching){
+function coursePicker(switching,kind){
+ // One animal at a time: the button under Sly switches between snakes and salamanders.
+ kind=kind||(isSal(S.course)?"sal":"snake");const sal=kind==="sal";
  const card=c=>{const p=S.courses[c.key],w=c.kind==="sal"?"salamanders":"snakes",total=c.n?` of ${c.n}`:"";
   return `<button class="course${c.key===S.course?" on":""}" data-c="${c.key}">${flag(c,1)}<b>${esc(cname(c))}</b><small>${p?`${learned(c.key)}${total} ${w} learned`:c.n?`${c.n} ${w}${c.lang?` · ${c.lang}`:""}`:c.lang?`+ ${c.lang} names`:"&nbsp;"}</small></button>`};
  const snakes=COURSES.filter(c=>c.kind!=="sal"),sals=COURSES.filter(c=>c.kind==="sal");
- const html=`<div class="picker"><div class="hero"><div style="width:150px">${MASCOT}</div><div class="bubble">${switching?"What do you want to learn next?":"Hi! I'm Sly. Which country's snakes or salamanders do you want to learn to identify?"}</div></div>
- <h1>I want to learn the snakes of…</h1><div class="grid">${snakes.map(card).join("")}</div>
- ${sals.length?`<h1 style="margin-top:34px">…or the salamanders of…</h1><div class="grid">${sals.map(card).join("")}</div>`:""}
+ const html=`<div class="picker"><div class="hero"><div class="sly-col"><div style="width:150px">${MASCOT}</div>${sals.length?`<button class="btn kindbtn" id="kind">${sal?"🐍 Snakes":"🦎 Salamanders"}</button>`:""}</div><div class="bubble">${switching?"What do you want to learn next?":`Hi! I'm Sly. Which country's ${sal?"salamanders":"snakes"} do you want to learn to identify?`}</div></div>
+ <h1>I want to learn the ${sal?"salamanders":"snakes"} of…</h1><div class="grid">${(sal?sals:snakes).map(card).join("")}</div>
  ${switching?`<p><button class="btn plain" id="back">Back</button></p>`:""}</div>`;
  $("#app").classList.add("hide");
  let pg=$("#pickerPage");if(!pg){pg=document.createElement("div");pg.id="pickerPage";document.body.appendChild(pg)}
  pg.innerHTML=html;pg.classList.remove("hide");
  pg.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{S.course=b.dataset.c;S.tab="learn";cs(S.course);save();pg.classList.add("hide");$("#app").classList.remove("hide");render()});
+ const kb=pg.querySelector("#kind");if(kb)kb.onclick=()=>coursePicker(switching,sal?"snake":"sal");
  const bk=pg.querySelector("#back");if(bk)bk.onclick=()=>{pg.classList.add("hide");$("#app").classList.remove("hide")};
  scrollTo(0,0);
 }
