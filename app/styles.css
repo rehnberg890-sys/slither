@@ -417,3 +417,14 @@ main{flex:1;min-width:0;display:flex;justify-content:center;gap:40px;padding:0 2
 .love-hearts{position:absolute;inset:-10px -10px auto -10px;height:1px;pointer-events:none;overflow:visible}
 .love-hearts span{position:absolute;bottom:0;font-size:16px;opacity:0;animation:loverise 2.4s ease-in forwards}
 @keyframes loverise{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-200px) scale(1.1) rotate(10deg);opacity:0}}
+/* Section switch: Snakes | Salamanders, the current one highlighted.
+   Desktop: in the sidebar above Learn. Phones: a full-width row under the top bar. */
+.kindsw{display:flex;gap:4px;padding:4px;margin:0 0 12px;border:2px solid var(--line);border-radius:14px}
+.kindsw button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 8px;border-radius:10px;border:2px solid transparent;font-size:13px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);background:transparent}
+.kindsw button span{font-size:18px}
+.kindsw button.on{color:var(--blue-d);background:var(--blue-l);border-color:var(--blue-b)}
+.kindsw.mob{display:none}
+.sechead{font-size:15px;font-weight:800;color:var(--muted);letter-spacing:.3px;margin:4px 2px 10px}
+@media (max-width:760px){.kindsw.mob{display:flex;margin:8px 0 10px}}
+/* Sidebar is narrow: icon above the word, so "Salamanders" fits */
+#nav .kindsw button{flex-direction:column;gap:2px;padding:6px 4px;font-size:12px;letter-spacing:0;text-transform:none;min-width:0}

@@ -239,17 +239,20 @@ function confetti(){
 // ---------- navigation ----------
 const TABS=[["learn","🏠","Learn"],["practice","🏋️","Practice"],["collection","📚","Collection"],["quests","📜","Quests"],["profile","🐍","Profile"]];
 function renderNav(){
- const items=kindBtn()+TABS.map(([k,i,t])=>`<button class="navbtn${S.tab===k?" on":""}" data-tab="${k}"><span class="ico">${i}</span><span>${t}</span></button>`).join("");
- $("#nav").innerHTML=`<div class="logo">${MASCOT}slither</div>${items}`;
- document.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>goKind(b.dataset.kind));
+ const items=TABS.map(([k,i,t])=>`<button class="navbtn${S.tab===k?" on":""}" data-tab="${k}"><span class="ico">${i}</span><span>${t}</span></button>`).join("");
+ $("#nav").innerHTML=`<div class="logo">${MASCOT}slither</div>${kindSwitch()}${items}`;
+ bindKind();
  $("#tabbar").innerHTML=items;
  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;save();render()});
 }
-// Snakes and salamanders are separate sections. The nav button goes to the other one:
-// back to its last course, or to its country picker the first time.
-function kindBtn(){if(!(window.SLITHER_SAL_COURSES||[]).length)return "";const sal=isSal(S.course);
- return `<button class="navbtn kindnav" data-kind="${sal?"snake":"sal"}"><span class="ico">${sal?"🐍":"🦎"}</span><span>${sal?"Snakes":"Salamanders"}</span></button>`}
-function goKind(kind){const k=kind==="sal"?S.lastSal:S.lastSnake;
+// Snakes and salamanders are separate sections. A two-part switch shows both and marks the
+// one you're in (above Learn on desktop, under the top bar on phones). Tapping the other side
+// goes back to its last course, or to its country picker the first time.
+function kindSwitch(cls){if(!(window.SLITHER_SAL_COURSES||[]).length)return "";const sal=isSal(S.course);
+ const seg=(k,ico,t,on)=>`<button role="tab" aria-selected="${on}" class="${on?"on":""}" data-kind="${k}"><span>${ico}</span>${t}</button>`;
+ return `<div class="kindsw${cls?" "+cls:""}" role="tablist" aria-label="Section">${seg("snake","🐍","Snakes",!sal)}${seg("sal","🦎","Salamanders",sal)}</div>`}
+function bindKind(){document.querySelectorAll("[data-kind]").forEach(b=>b.onclick=()=>goKind(b.dataset.kind))}
+function goKind(kind){if((kind==="sal")===isSal(S.course))return;const k=kind==="sal"?S.lastSal:S.lastSnake;
  if(k&&course(k)){S.course=k;S.tab="learn";save();render()}else coursePicker(true,kind)}
 function statsBar(){
  tickHearts();
@@ -258,11 +261,11 @@ function statsBar(){
   <button class="stat" data-s="course" title="Change course">${flag(c)}</button>
   <button class="stat fire${S.last===today()?"":" cold"}" data-s="streak" title="Day streak">${IC.fire}${st}</button>
   <button class="stat gem" data-s="gems" title="Gems">${IC.gem}${S.gems}</button>
-  <button class="stat heart" data-s="hearts" title="Hearts">${IC.heart}${S.hearts}</button></div>`;
+  <button class="stat heart" data-s="hearts" title="Hearts">${IC.heart}${S.hearts}</button></div>${kindSwitch("mob")}`;
 }
 function bindStats(){
  const on=(k,f)=>document.querySelectorAll('[data-s="'+k+'"]').forEach(x=>x.onclick=f);
- on("course",()=>coursePicker(true));
+ on("course",()=>coursePicker(true));bindKind();
  on("hearts",heartsModal);
  on("streak",()=>modal(`<div class="flame-big">🔥</div><h2>${streakNow()} day streak</h2><p>${S.last===today()?"You've practiced today. Come back tomorrow to keep it going!":"Do a lesson today to keep your streak."}</p>${weekHtml()}<button class="btn wide" data-close>Got it</button>`));
  on("gems",()=>modal(`<div style="margin:auto;width:70px">${IC.gem}</div><h2>${S.gems} gems</h2><p>Earn gems from chests, quests and perfect lessons. Spend ${REFILL} to refill your hearts.</p><button class="btn wide" data-close>Got it</button>`));
@@ -356,7 +359,7 @@ async function render(){
 const unitsOf=list=>{const u=[];for(let i=0;i<list.length;i+=UNIT)u.push(list.slice(i,i+UNIT));return u};
 function renderPath(list,el){
  const units=unitsOf(list),pos=cs(S.course).pos,due=dueList(list).length;
- let html=due?`<button class="row" id="dueBtn" style="margin-top:6px;border-color:var(--orange)"><div class="big">⏰</div><div class="grow"><b>Review due: ${due} ${ANI(due>1)}</b><small>${due>1?"Ones":"One"} you're about to forget. A quick review keeps them strong.</small></div></button>`:"",g=0;
+ let html=`<div class="sechead">${isSal(S.course)?"🦎 Salamanders":"🐍 Snakes"} · ${esc(cname(course(S.course)))}</div>`+(due?`<button class="row" id="dueBtn" style="margin-top:6px;border-color:var(--orange)"><div class="big">⏰</div><div class="grow"><b>Review due: ${due} ${ANI(due>1)}</b><small>${due>1?"Ones":"One"} you're about to forget. A quick review keeps them strong.</small></div></button>`:""),g=0;
  units.forEach((us,u)=>{
   const [c,cd]=UCOL[u%UCOL.length];
   const names=us.slice(0,2).map(nm).join(", ")+(us.length>2?` & ${us.length-2} more`:"");
